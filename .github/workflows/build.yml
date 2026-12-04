@@ -1,0 +1,32 @@
+name: Build Windows App with jpackage
+
+on: [push]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Compile and create JAR
+        run: |
+          mkdir build
+          javac -d build JsonCleaner.java
+          jar --create --file JsonCleaner.jar --main-class JsonCleaner -C build .
+
+      - name: Package as Windows EXE
+        run: |
+          jpackage --input . --name JsonCleaner --main-jar JsonCleaner.jar --main-class JsonCleaner --type app-image --dest output
+
+      - name: Upload compiled app
+        uses: actions/upload-artifact@v4
+        with:
+          name: JsonCleaner-Windows
+          path: output/JsonCleaner
