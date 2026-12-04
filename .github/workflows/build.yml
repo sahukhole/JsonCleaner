@@ -1,0 +1,27 @@
+name: Build JsonCleaner EXE
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up GraalVM
+        uses: graalvm/setup-graalvm@v1
+        with:
+          version: '25'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Native EXE
+        run: native-image -cp "JsonCleaner.jar" JsonCleaner -o JsonCleaner
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: JsonCleaner-EXE
+          path: JsonCleaner.exe
