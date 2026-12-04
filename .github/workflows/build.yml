@@ -31,14 +31,30 @@ jobs:
         run: |
           jpackage --input dist --name JsonCleaner --main-jar JsonCleaner.jar --main-class JsonCleaner --type app-image --dest output
 
-      - name: Push build output to windows-build branch
+      - name: Zip and split into small text chunks
+        shell: pwsh
+        run: |
+          Compress-Archive -Path output\JsonCleaner -DestinationPath app.zip
+          $bytes = [System.IO.File]::ReadAllBytes("app.zip")
+          $b64 = [Convert]::ToBase64String($bytes)
+          New-Item -ItemType Directory -Force -Path chunks | Out-Null
+          $chunkSize = 25000000
+          $index = 0
+          for ($i = 0; $i -lt $b64.Length; $i += $chunkSize) {
+            $len = [Math]::Min($chunkSize, $b64.Length - $i)
+            $part = $b64.Substring($i, $len)
+            [System.IO.File]::WriteAllText("chunks/part_$($index.ToString('000')).txt", $part)
+            $index++
+          }
+
+      - name: Push text chunks to windows-build branch
         shell: cmd
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@://github.com"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout --orphan windows-build
           git rm -rf .
-          xcopy /E /I /Y output\JsonCleaner JsonCleaner
-          git add JsonCleaner
-          git commit -m "Build Windows EXE"
+          xcopy /E /I /Y chunks chunks
+          git add chunks
+          git commit -m "Build chunks"
           git push -f origin windows-build
