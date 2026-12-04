@@ -1,6 +1,11 @@
 name: Build Windows App with jpackage
 
-on: [push]
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -24,10 +29,16 @@ jobs:
 
       - name: Package as Windows EXE
         run: |
-          jpackage --input dist --name JsonCleaner --main-jar JsonCleaner.jar --main-class JsonCleaner --type app-image --win-console --dest output
+          jpackage --input dist --name JsonCleaner --main-jar JsonCleaner.jar --main-class JsonCleaner --type app-image --dest output
 
-      - name: Upload compiled app
-        uses: actions/upload-artifact@v4
-        with:
-          name: JsonCleaner-Windows
-          path: output/JsonCleaner
+      - name: Push build output to windows-build branch
+        shell: cmd
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@://github.com"
+          git checkout --orphan windows-build
+          git rm -rf .
+          xcopy /E /I /Y output\JsonCleaner JsonCleaner
+          git add JsonCleaner
+          git commit -m "Build Windows EXE"
+          git push -f origin windows-build
