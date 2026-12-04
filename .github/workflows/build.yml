@@ -24,7 +24,7 @@ jobs:
 
       - name: Package as Windows EXE
         run: |
-          jpackage --input dist --name JsonCleaner --main-jar JsonCleaner.jar --main-class JsonCleaner --type app-image --dest output
+          jpackage --input dist --name JsonCleaner --main-jar JsonCleaner.jar --main-class JsonCleaner --type app-image --win-console --dest output
 
       - name: Upload compiled app
         uses: actions/upload-artifact@v4
